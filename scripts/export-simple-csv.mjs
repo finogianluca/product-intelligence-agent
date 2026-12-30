@@ -1,38 +1,36 @@
 import { readFile, writeFile } from "node:fs/promises";
-import { registerHooks } from "node:module";
 import { resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 
-const defaultApp = new URL("../../ai-roadmap-assistant-nextjs/", import.meta.url);
+const columns = ["id", "name", "outcome", "impact", "confidence", "effort", "depends_on"];
+const outcomes = [
+  "Improve Activation",
+  "Improve Efficiency",
+  "Improve Retention",
+  "Increase Engagement",
+  "Increase Revenue",
+  "Reduce Costs",
+  "Reduce Risk",
+  "Strategic Initiative",
+];
+const efforts = [1, 2, 3, 5, 8, 13, 21];
 
-async function loadImportContract(appDir) {
-  const source = pathToFileURL(resolve(appDir, "src") + "/");
-  const hooks = registerHooks({
-    resolve(specifier, context, nextResolve) {
-      if (!context.parentURL?.startsWith(source.href)) {
-        return nextResolve(specifier, context);
-      }
+function validateDependencies(byId) {
+  const visiting = new Set();
+  const checked = new Set();
 
-      if (specifier.startsWith("@/")) {
-        return nextResolve(new URL(specifier.slice(2) + ".ts", source).href, context);
-      }
-
-      if (/^\.{1,2}\/[^.]+$/.test(specifier)) {
-        return nextResolve(specifier + ".ts", context);
-      }
-
-      return nextResolve(specifier, context);
-    },
-  });
-
-  try {
-    const { FRAMEWORK_CONFIGS } = await import(new URL("constants/frameworks.ts", source).href);
-    const { parseBacklogCsv } = await import(new URL("lib/csv/parser.ts", source).href);
-    return { simple: FRAMEWORK_CONFIGS.simple, parseBacklogCsv };
-  } finally {
-    hooks.deregister();
+  function visit(id) {
+    if (checked.has(id)) return;
+    if (!byId.has(id)) throw new Error("Missing dependency: " + id);
+    if (visiting.has(id)) throw new Error("Circular dependency involving " + id);
+    visiting.add(id);
+    for (const dependency of byId.get(id)) visit(dependency);
+    visiting.delete(id);
+    checked.add(id);
   }
+
+  for (const id of byId.keys()) visit(id);
 }
 
 function escapeCell(value) {
@@ -40,55 +38,68 @@ function escapeCell(value) {
   return /[",]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 
-export async function buildSimpleCsv(initiatives, appDir = fileURLToPath(defaultApp)) {
+export async function buildSimpleCsv(initiatives) {
   if (!Array.isArray(initiatives) || initiatives.length === 0) {
     throw new Error("Provide a non-empty JSON array of approved initiatives.");
   }
 
-  const { simple, parseBacklogCsv } = await loadImportContract(appDir);
+  const byId = new Map();
   const rows = initiatives.map((initiative, index) => {
     if (!initiative || typeof initiative !== "object" || Array.isArray(initiative)) {
       throw new Error(`Initiative ${index + 1} must be an object.`);
     }
 
-    return simple.columns.map(({ key, csvKey, options, min }) => {
+    let dependencies = [];
+    const row = columns.map((csvKey) => {
       const field = `Initiative ${index + 1}, ${csvKey}`;
       const value = initiative[csvKey];
 
-      if (key === "dependsOn") {
-        const dependencies = value ?? [];
+      if (csvKey === "depends_on") {
+        dependencies = value ?? [];
         if (!Array.isArray(dependencies) ||
             dependencies.some((id) => typeof id !== "string" || !id.trim() || /[,;|\r\n]/.test(id))) {
           throw new Error(`${field} must be a list of initiative IDs.`);
         }
-        return escapeCell(dependencies.map((id) => id.trim()).join(";"));
+        dependencies = dependencies.map((id) => id.trim());
+        return escapeCell(dependencies.join(";"));
       }
 
-      if (min !== undefined || typeof options?.[0] === "number") {
-        if (typeof value !== "number" || !Number.isFinite(value)) {
-          throw new Error(`${field} needs an approved numeric value.`);
+      if (csvKey === "impact" || csvKey === "confidence" || csvKey === "effort") {
+        if (!Number.isFinite(value)) throw new Error(field + " needs a numeric value.");
+        if (csvKey === "impact" && (value < 1 || value > 10)) {
+          throw new Error(field + " must be between 1 and 10.");
         }
-        return escapeCell(value);
+        if (csvKey === "confidence" && (value < 0 || value > 100)) {
+          throw new Error(field + " must be between 0 and 100.");
+        }
+        if (csvKey === "effort" && !efforts.includes(value)) {
+          throw new Error(field + " must be one of: " + efforts.join(", "));
+        }
+        return String(value);
       }
 
       if (typeof value !== "string" || !value.trim() || /[\r\n]/.test(value)) {
         throw new Error(`${field} needs a non-empty single line of text.`);
       }
       const trimmed = value.trim();
-      if (/^[=+@-]/.test(trimmed) || (key === "id" && /[,;|]/.test(trimmed))) {
+      if (/^[=+@-]/.test(trimmed) || (csvKey === "id" && /[,;|]/.test(trimmed))) {
         throw new Error(`${field} starts with a spreadsheet formula character or contains a reserved ID separator.`);
       }
-      if (options && !options.includes(trimmed)) {
-        throw new Error(`${field} must be one of: ${options.join(", ")}.`);
+      if (csvKey === "outcome" && !outcomes.includes(trimmed)) {
+        throw new Error(`${field} must be one of: ${outcomes.join(", ")}.`);
       }
 
+      if (csvKey === "id" && byId.has(trimmed)) {
+        throw new Error(field + " duplicates ID " + trimmed);
+      }
       return escapeCell(trimmed);
     }).join(",");
+    byId.set(initiative.id.trim(), dependencies);
+    return row;
   });
 
-  const csv = [simple.columns.map(({ csvKey }) => csvKey).join(","), ...rows].join("\n") + "\n";
-  parseBacklogCsv(csv, "simple");
-  return csv;
+  validateDependencies(byId);
+  return [columns.join(","), ...rows, ""].join("\n");
 }
 
 async function main() {
@@ -96,19 +107,18 @@ async function main() {
     options: {
       approved: { type: "boolean" },
       out: { type: "string" },
-      "app-dir": { type: "string" },
     },
     allowPositionals: true,
   });
 
   if (!values.approved || !values.out || positionals.length !== 1) {
     throw new Error(
-      "After approval, run: node scripts/export-simple-csv.mjs approved.json --approved --out initiatives.csv [--app-dir path]",
+      "After approval, run: node scripts/export-simple-csv.mjs approved.json --approved --out initiatives.csv",
     );
   }
 
   const initiatives = JSON.parse(await readFile(positionals[0], "utf8"));
-  const csv = await buildSimpleCsv(initiatives, values["app-dir"]);
+  const csv = await buildSimpleCsv(initiatives);
   await writeFile(values.out, csv, { flag: "wx" });
   process.stdout.write(`Validated and exported ${initiatives.length} initiatives to ${values.out}\n`);
 }

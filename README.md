@@ -25,17 +25,13 @@ flowchart TD
 
 ## Try the investigation and handoff
 
-1. Read the [synthetic investigation](examples/investigation.md). To try the reasoning step, give Codex the [example prompt](reports/investigation-workflow.md) in a workspace containing only the synthetic examples and instructions. Check whether it considers a tracking gap and waits for approval.
+1. Open the [fictional investigation](examples/investigation.md). To try it yourself, give Codex the [example prompt](examples/investigation.md#try-it-with-codex) in a workspace containing only the synthetic examples and instructions. Check whether it considers a tracking gap and waits for approval.
 2. Download [expected.csv](examples/expected.csv) using GitHub’s **Download raw file** button. Open [AI Roadmap Assistant](https://ai-roadmap-assistant.vercel.app/), choose **Simple**, then **CSV & samples** and upload the file.
 3. Check that both initiatives appear and that the shortcut test depends on the tracking check. The example uses invented data. You can try the import without analytics access, a model or the app’s source code.
 
-## Check the example offline
+## Generate the CSV offline
 
-With Node.js 24, run `node --test` from the repository root. The standalone checks verify that the example CSV preserves the proposed rows and dependencies and that the CLI stops without explicit approval. The importer tests run only when the companion source is available.
-
-## Verify the exporter with the companion app
-
-This optional integration check requires a trusted local copy of the AI Roadmap Assistant source. The public website supports the demo above. The exporter loads the app’s actual Simple framework and CSV parser from `../ai-roadmap-assistant-nextjs` to validate new files. With another checkout location, add `--app-dir /path/to/checkout` to the exporter command. The integration tests use the default sibling path.
+Use Node.js 24 from the repository root. The exporter uses built-in modules and checks the Simple CSV fields, scores and dependencies locally. This example uses pre-approved fictional proposals. You can run it without an app checkout, analytics access, a model or a package install. Choose a new output filename if you repeat the command.
 
 ```sh
 node --test
@@ -51,18 +47,18 @@ Compare the [approved synthetic rows](examples/synthetic.json) with the [expecte
 1. Open a private workspace in Codex with an authorized model and a PostHog connection scoped to read-only queries for one project. Configure access in the client. The repository has no token loader or pinned model. Verify the event definitions against the product's analytics contract. No credentials belong in the repository.
 2. Give Codex read-only access to the matching Microsoft Clarity project. Codex retrieves Clarity data for the reporting period and checks it against PostHog results and anonymized feedback themes. Record any gaps in coverage. The exporter has no analytics access. Use only material authorized for processing by the selected model and tools.
 3. Try “Review the last complete month in Europe/Brussels. Check production activation. Use at most five read-only queries. Report gaps and propose up to two experiments. Stop before export.” Check event counts against distinct users, filters, date boundaries and tracking changes. Capture counterevidence and separate observed behavior from hypotheses. Missing sources lower confidence. Never infer intent from a recording alone.
-4. Review the report and estimates. After explicit approval, put only accepted rows in ignored `exports/approved.json`. Substitute that file and a new destination in the demo command. The approval flag records operator intent. It cannot authenticate approval. Invalid inputs, missing importer files and existing destinations stop export. Review the CSV and import manually.
+4. Review the report and estimates. After explicit approval, put only accepted rows in ignored `exports/approved.json`. Substitute that file and a new destination in the demo command. The approval flag records operator intent. It cannot authenticate approval. Invalid inputs and existing destinations stop export. Review the CSV and import manually.
 
 ## Evidence and privacy
 
 - Keep query inputs, Clarity checks, feedback themes, reports and the opportunity backlog in a private workspace. Record the reporting period, source, filters, numerator, denominator and uncertainty for each finding.
-- `scripts/` and `tests/` contain the exporter and its checks for quoting, dependencies, scores, approval and overwrite protection. These tests measure import compatibility. Recommendation quality still needs human evaluation.
+- `scripts/` and `tests/` contain the exporter and its checks for quoting, dependencies, scores, approval and overwrite protection. The tests check the exported file against the expected CSV. Recommendation quality still needs human evaluation.
 
 This repository contains a fictional example. For a live investigation, use a separate restricted workspace. Keep raw comments, screenshots, session identifiers, project URLs, credentials and live exports outside Git. Review staged files before committing, check Markdown links and run `git diff --check`.
 
 ## Next steps
 
-Evaluate recommendations against a small set of independently reviewed synthetic cases. Document where reviewers disagree. A portable import contract would let contributors run the CSV checks without a separate app checkout. Today the handoff ends at a local CSV.
+Evaluate recommendations against a small set of independently reviewed synthetic cases. Document where reviewers disagree. Check the example CSV in AI Roadmap Assistant whenever its Simple import format changes.
 
 ## Author
 

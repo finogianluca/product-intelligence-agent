@@ -4,13 +4,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { existsSync } from "node:fs";
 import { buildSimpleCsv } from "../scripts/export-simple-csv.mjs";
-
-const companion = new URL("../../ai-roadmap-assistant-nextjs/", import.meta.url);
-const importer = existsSync(companion)
-  ? {}
-  : { skip: "Requires a trusted local AI Roadmap Assistant checkout" };
 
 test("the published demo preserves estimates and the tracking prerequisite", async () => {
   const examples = new URL("../examples/", import.meta.url);
@@ -18,9 +12,7 @@ test("the published demo preserves estimates and the tracking prerequisite", asy
   const csv = await readFile(new URL("expected.csv", examples), "utf8");
   assert.equal(items.length, 2);
   assert.deepEqual(items[1].depends_on, [items[0].id]);
-  const columns = ["id", "name", "outcome", "impact", "confidence", "effort", "depends_on"];
-  const rows = items.map(item => columns.map(key => item[key] ?? "").join(","));
-  assert.equal(csv, [columns.join(","), ...rows, ""].join("\n"));
+  assert.equal(await buildSimpleCsv(items), csv);
 });
 
 const initiative = {
@@ -32,7 +24,7 @@ const initiative = {
   effort: 3,
 };
 
-test("exports an importable Simple CSV with quotes, zero confidence and dependencies", importer, async () => {
+test("exports an importable Simple CSV with quotes, zero confidence and dependencies", async () => {
   const csv = await buildSimpleCsv([
     initiative,
     { ...initiative, id: "PI-002", name: "Measure usage", depends_on: ["PI-001"] },
@@ -45,14 +37,26 @@ test("exports an importable Simple CSV with quotes, zero confidence and dependen
   ].join("\n"));
 });
 
-test("rejects incomplete estimates and values the importer cannot accept", importer, async () => {
+test("rejects incomplete estimates and values the importer cannot accept", async () => {
   await assert.rejects(buildSimpleCsv([{ ...initiative, confidence: "" }]), /confidence/);
   await assert.rejects(buildSimpleCsv([{ ...initiative, effort: 4 }]), /effort/i);
   await assert.rejects(buildSimpleCsv([{ ...initiative, outcome: "Unknown" }]), /outcome/i);
   await assert.rejects(buildSimpleCsv([{ ...initiative, depends_on: ["PI-999"] }]), /PI-999/);
 });
 
-test("CLI requires approval and protects existing exports when the importer is available", async (t) => {
+test("rejects out-of-range scores, formula cells and invalid dependency graphs", async () => {
+  for (const [field, value] of [["impact", 0], ["impact", 11], ["confidence", -1], ["confidence", 101]]) {
+    await assert.rejects(buildSimpleCsv([{ ...initiative, [field]: value }]), new RegExp(field));
+  }
+  await assert.rejects(buildSimpleCsv([{ ...initiative, name: " =1+1" }]), /formula/);
+  await assert.rejects(buildSimpleCsv([initiative, initiative]), /duplicate/i);
+  await assert.rejects(buildSimpleCsv([
+    { ...initiative, depends_on: ["PI-002"] },
+    { ...initiative, id: "PI-002", depends_on: ["PI-001"] },
+  ]), /circular/i);
+});
+
+test("CLI requires approval and protects existing exports", async (t) => {
   const directory = await mkdtemp(join(tmpdir(), "simple-csv-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const input = join(directory, "approved.json");
@@ -65,7 +69,6 @@ test("CLI requires approval and protects existing exports when the importer is a
 
   assert.match(run().stderr, /After approval/);
   await assert.rejects(readFile(output), { code: "ENOENT" });
-  if (importer.skip) return;
 
   const result = run("--approved");
   assert.equal(result.status, 0, result.stderr);

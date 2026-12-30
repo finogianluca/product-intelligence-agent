@@ -1,6 +1,6 @@
 # Product Intelligence Agent
 
-This repository is the Case Study #4 investigation workspace for the AI Roadmap Assistant. Codex runs the [investigation workflow](reports/investigation-workflow.md) on demand. The workflow uses Markdown, PostHog queries, and anonymized behavioral and feedback summaries. There is no app runtime or package installation.
+Codex runs the [investigation workflow](reports/investigation-workflow.md) on demand. The workflow uses Markdown, PostHog queries, and anonymized behavioral and feedback summaries. There is no app runtime or package installation.
 
 - For the [synthetic example](examples/investigation.md), use only the supplied evidence. Keep analytics tools disconnected. For live investigations, verify event definitions against the product’s current analytics contract in an authorized private workspace.
 - When asked to find initiatives for a Simple CSV, follow [the proposal and approval workflow](reports/investigation-workflow.md#propose-and-export-initiatives) before running the exporter.
