@@ -1,0 +1,19 @@
+[
+  {
+    "id": "DEMO-1",
+    "name": "Check mobile board tracking",
+    "outcome": "Improve Activation",
+    "impact": 3,
+    "confidence": 60,
+    "effort": 1
+  },
+  {
+    "id": "DEMO-2",
+    "name": "Test a board shortcut",
+    "outcome": "Improve Activation",
+    "impact": 4,
+    "confidence": 30,
+    "effort": 3,
+    "depends_on": ["DEMO-1"]
+  }
+]

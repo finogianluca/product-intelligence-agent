@@ -1,0 +1,14 @@
+.DS_Store
+.env
+.env.*
+*.pem
+*.key
+/exports/
+/local-evidence/
+/assets/
+/posthog/
+/clarity/
+/decisions/
+/research/
+/reports/*
+!/reports/investigation-workflow.md

@@ -1,0 +1,3 @@
+id,name,outcome,impact,confidence,effort,depends_on
+DEMO-1,Check mobile board tracking,Improve Activation,3,60,1,
+DEMO-2,Test a board shortcut,Improve Activation,4,30,3,DEMO-1
