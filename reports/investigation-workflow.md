@@ -1,6 +1,6 @@
 # Product intelligence investigation
 
-Use this guide when deciding what to investigate, measure or change in a product. Codex gathers evidence and recommends a next step. The product owner decides whether to act.
+Use this guide when deciding what to investigate, measure or change in a product. Codex gathers evidence and recommends a next step. The product manager decides whether to act.
 
 - **For practice**, use the [fictional case and prompt](../examples/investigation.md#try-it-with-codex). Keep live tools disconnected and use only the supplied evidence.
 - **For live work**, use authorized read-only access. Keep queries, observations and reports in a restricted workspace.
