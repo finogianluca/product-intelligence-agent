@@ -66,6 +66,9 @@ Evaluate recommendations against a small set of independently reviewed synthetic
 
 ## Author
 
-I built this workflow with Codex, which drafted the investigation guide and repository instructions.
+**Gianluca Fino**
 
-[Gianluca Fino](https://gianlucafino.com) · [Portfolio case study](https://gianlucafino.com/projects/product-intelligence-agent.html)
+I turn customer insights into working products — prototyping fast, shipping to users, and using real-world evidence to decide what to improve next.
+
+- Portfolio: https://gianlucafino.com
+- [GitHub repository](https://github.com/finogianluca/product-intelligence-agent)
