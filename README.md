@@ -1,38 +1,47 @@
 # Product Intelligence Agent
 
-A product manager gives Codex a reporting period and a decision to investigate. Codex follows the evidence across the product journey and proposes experiments for human review.
+A product manager gives Codex a decision and a reporting period. Codex investigates where people struggle, checks alternative explanations and proposes what to fix, measure or test. The PM reviews the evidence and approves the initiatives that enter the roadmap.
 
-A drop in activation can mean a broken interaction, a missing event or a different mix of visitors. This workspace helps PMs and engineers decide which explanation to test before committing roadmap capacity. The original case study is [Product Intelligence Agent](https://gianlucafino.com/projects/product-intelligence-agent.html).
+I built this workflow to decide what to ship next for AI Roadmap Assistant. In November, PostHog showed a lower roadmap generation rate on mobile than on desktop. Clarity showed that some visitors generated a roadmap but couldn’t see it on screen. I proposed testing a shortcut to the board. When a user reported a missing mobile control, I reproduced the bug and shipped the fix.
 
-## What I learned from evaluating the agent
+[Read the portfolio case study](https://gianlucafino.com/projects/product-intelligence-agent.html) · [Try the fictional example](#try-the-investigation-and-handoff) · [Review the evaluations](EVALUATION.md#run-record)
 
-In two fictional cases, PostHog showed a drop in invitation sends among visitors who opened the invite screen, from 60% to 30%. I asked Codex what our one available engineer should do first.
+## Architecture
 
-- **With only the dashboard and release notes**, Codex recommended sending a test invitation and checking whether the app logged the success.
-- **With independent delivery receipts and a reproducible bug**, Codex recommended fixing invitation sending for the Editor role first and checking deliveries after the fix.
-
-Both answers held off on a full redesign. The first action changed because the evidence changed. That is the distinction I want the agent to make before I commit a sprint.
-
-[Read the results and original answers](EVALUATION.md#run-record) · [Run the five initial cases and two follow-ups](EVALUATION.md#run-one-case)
-
-## How an investigation works
+Codex runs the investigation on demand. Two Markdown files define how it works. The local JavaScript exporter handles the handoff after approval.
 
 ```mermaid
 flowchart TD
-    A[Period and decision] --> B[Check event coverage and production filters]
-    B --> C[Scan the journey in PostHog]
-    C --> D{Enough evidence?}
-    D -->|Investigate| E[Retrieve Clarity data and compare cohorts and feedback]
-    E --> D
-    D -->|Tracking gap or weak signal| F[Record uncertainty and a measurement task]
-    D -->|Supported| G[Report and opportunity backlog]
-    G --> H{Human approves exact rows?}
-    H -->|Yes| I[Validate Simple CSV locally]
-    I --> J[Manual import into AI Roadmap Assistant]
-    H -->|No| K[Revise or stop]
+    A[PM question and reporting period] --> B[Codex checks event coverage]
+    P[PostHog: read-only queries] --> B
+    B --> C[Compare groups and test explanations]
+    D[Clarity: read-only observations] --> C
+    E[Anonymized feedback themes] --> C
+    C --> F{What does the evidence support?}
+    F -->|Another question within budget| B
+    F -->|Missing coverage| G[Report uncertainty and a tracking check]
+    F -->|Actionable finding| H[Report and proposed initiatives]
+    H --> I{PM approves the final rows?}
+    I -->|Revise or stop| J[Return to the PM]
+    I -->|Approved| K[Node.js validates rows and writes a CSV]
+    K --> L[PM imports the CSV into AI Roadmap Assistant]
 ```
 
-[AGENTS.md](AGENTS.md) and the [investigation workflow](reports/investigation-workflow.md) guide Codex. The agent chooses follow-up queries and compares alternative explanations. Dated notes and the backlog carry state between runs. Stop when evidence supports a decision, coverage blocks inference or the agreed scope is reached. Set a query and time budget in the prompt. The instructions rely on the operator and tool permissions to enforce those limits.
+| Component | Responsibility |
+| --- | --- |
+| [Repository instructions](AGENTS.md) | Set read-only access rules, evidence requirements and the approval step. |
+| [Investigation workflow](reports/investigation-workflow.md) | Guide Codex as it chooses follow-up queries, checks other explanations and decides when to stop. |
+| Private investigation notes | Preserve query inputs, dated findings and open opportunities so a later review can repeat the comparison. The public repo uses [fictional evidence](examples/investigation.md). |
+| [CSV exporter](scripts/export-simple-csv.mjs) | Check the planning fields, score ranges and dependencies. Write a new Simple CSV locally. |
+| [AI Roadmap Assistant](https://ai-roadmap-assistant.vercel.app/) | After manual import, calculate priorities and schedule work using dependencies and the capacity the PM sets. |
+
+## How Codex decides what to investigate
+
+I start with a decision, such as whether to spend a sprint improving onboarding. I specify a reporting window and a time or query budget. Codex checks what PostHog recorded, narrows the comparison to similar groups and retrieves relevant Microsoft Clarity data. It compares the observed behavior with anonymized feedback and looks for evidence against its first explanation.
+
+If a missing event could explain the result, Codex can stop and propose a tracking check. If the evidence supports an experiment, it describes who is affected, what to change and how to measure success. I review the proposed impact, confidence, effort and dependencies before approving the exact rows for export.
+
+The operator and tool permissions enforce the investigation limits. The exporter checks the approval flag and row format. It cannot verify who approved a proposal or whether the underlying recommendation is sound.
 
 ## Try the investigation and handoff
 
@@ -53,23 +62,24 @@ diff -u examples/expected.csv exports/demo.csv
 
 Compare the [approved synthetic rows](examples/synthetic.json) with the [expected CSV](examples/expected.csv). The CSV contains planning fields. The [example investigation](examples/investigation.md) explains the evidence and scoring assumptions.
 
-## Investigate a real question
+## Run a live investigation
 
 1. Open a private workspace in Codex with an authorized model and a PostHog connection scoped to read-only queries for one project. Configure access in the client. The repository has no token loader or pinned model. Verify the event definitions against the product's analytics contract. No credentials belong in the repository.
 2. Give Codex read-only access to the matching Microsoft Clarity project. Codex retrieves Clarity data for the reporting period and checks it against PostHog results and anonymized feedback themes. Record any gaps in coverage. The exporter has no analytics access. Use only material authorized for processing by the selected model and tools.
 3. Try “Review the last complete month in Europe/Brussels. Check production activation. Use at most five read-only queries. Report gaps and propose up to two experiments. Stop before export.” Check event counts against distinct users, filters, date boundaries and tracking changes. Capture counterevidence and separate observed behavior from hypotheses. Missing sources lower confidence. Never infer intent from a recording alone.
-4. Review the report and estimates. After explicit approval, put only accepted rows in ignored `exports/approved.json`. Substitute that file and a new destination in the demo command. The approval flag records operator intent. It cannot authenticate approval. Invalid inputs and existing destinations stop export. Review the CSV and import manually.
+4. Review the report and estimates. After explicit approval, put only accepted rows in ignored `exports/approved.json`. Substitute that file and a new destination in the demo command. Invalid inputs and existing destinations stop export. Review the CSV and import manually.
 
-## Evidence and privacy
+## Privacy
 
-- Keep query inputs, Clarity checks, feedback themes, reports and the opportunity backlog in a private workspace. Record the reporting period, source, filters, numerator, denominator and uncertainty for each finding.
-- `scripts/` and `tests/` contain the exporter and its checks for quoting, dependencies, scores, approval and overwrite protection. The tests check the exported file against the expected CSV. The [manual evaluation](EVALUATION.md) checks the reasoning behind the proposals.
+Use a separate restricted workspace for live investigations. Keep raw comments, screenshots, session identifiers, project URLs, credentials and live exports outside Git. Save query inputs, Clarity observations and anonymized themes privately. For each rate, record the source, dates, time zone, filters, numerator, denominator and uncertainty.
 
-This repository contains a fictional example. For a live investigation, use a separate restricted workspace. Keep raw comments, screenshots, session identifiers, project URLs, credentials and live exports outside Git. Review staged files before committing, check Markdown links and run `git diff --check`.
+## How I checked the recommendations
 
-## Next steps
+I reviewed one written response per fictional case with help from ChatGPT. After the [first five answers](EVALUATION.md#round-1-results) met all the criteria, I asked whether stronger evidence would change the agent’s advice.
 
-Have a second reviewer score the same answers independently and record where judgments differ. Check the example CSV in AI Roadmap Assistant whenever its Simple import format changes.
+In [two follow-up cases](EVALUATION.md#round-2-results), the same drop in recorded invitations led to different priorities. Codex recommended verifying tracking in one case and fixing a reproducible bug in the other. The [CSV tests](tests/export-simple-csv.test.mjs) check file generation separately.
+
+[Read the prompts, criteria, original responses and limitations](EVALUATION.md).
 
 ## Author
 
