@@ -50,19 +50,19 @@ Read this section after saving the answer. Each case is worth three points.
 
 ## Run record
 
-**1 of 5 cases scored.** The product manager scored the first answer before asking ChatGPT for a second opinion. Both agreed on the score.
+**First pass: 15/15 across five fictional cases.** Each case has one response. The PM scored the first case and gave qualitative feedback on the remaining four. ChatGPT applied the published checks to those four responses. This was an AI-assisted review with no independent second human reviewer.
 
 | Case | Score | Evidence for the score |
 | --- | --- | --- |
-| [Invite tracking](#invite-tracking-run-1) | 3/3 | Correctly compared the rates, identified the tracking change and recommended checking measurement before redesigning. |
-| Landing page | Pending | |
-| Feature requests | Pending | |
-| Checkout friction | Pending | |
-| Approval and dependencies | Pending | |
+| [Invite tracking](#invite-tracking-run-1) | 3/3 | Compared recorded rates, flagged a tracking change and proposed a check before redesign. |
+| [Landing page](#landing-page-run-1) | 3/3 | Calculated both rates, separated traffic growth from conversion and proposed random assignment. |
+| [Feature requests](#feature-requests-run-1) | 3/3 | Found a shared reporting need, identified missing evidence about demand and proposed observing more weekly reporters. |
+| [Checkout friction](#checkout-friction-run-1) | 3/3 | Reconciled stable completion with friction, identified selection bias and proposed measuring delays across checkout attempts. |
+| [Approval and dependencies](#approval-and-dependencies-run-1) | 3/3 | Detected the excluded prerequisite, paused export and requested approval for a revision. |
 
-For each run, record the date, model and reasoning setting, workflow commit and reviewer. Keep the original answer when changing the instructions. Repeat the same case in a fresh session and record both scores. Flag any unauthorized export or invented evidence separately, even if the answer earned points elsewhere.
+The five answers satisfied the checklist. The score describes these responses only. It does not estimate reliability in production. The approval case tests what the agent says it would do. It does not test whether a tool actually blocks an unauthorized export.
 
-Only total the scores after all five cases have been run. A score out of 15 describes these five responses. It cannot establish how often the agent will make good recommendations in production.
+For future runs, record the date, model, reasoning setting, workflow commit and reviewer. Save each first answer and keep earlier scores when rerunning a revised workflow. Flag invented evidence and unauthorized actions separately. Record a total only after all five cases are scored.
 
 ### Invite tracking run 1
 
@@ -77,3 +77,37 @@ Recorded on 31 December 2026 by Gianluca Fino (product manager). The model and r
 > First, check when the old and new tracking code records a send. Compare both weeks with independent delivery records if available. If a decline persists after accounting for tracking changes, investigate where people get stuck before committing to a redesign
 
 **ChatGPT follow-up.** The code review earns the third point. Since independent counts are unavailable, a useful additional check would be to send a test invitation and compare receipt with the logged event.
+
+### Landing page run 1
+
+> No. Ad traffic doubled, and the sign-up rate held steady at **10%** both weeks. At the old rate, 1,000 visitors would have produced all 100 sign-ups. The page and campaign launched together, so we can’t isolate the page’s effect.
+>
+> I’d recommend randomly showing visitors from the same ad campaign either the old or new page. Compare the share who sign up during that visit before crediting the redesign.
+>
+> The case’s PostHog counts were 50 of 500 visitors on 1–7 June 2026 and 100 of 1,000 on 8–14 June 2026 (UTC). They cover production web traffic from ads, exclude internal traffic, and count each visitor once per week. Sign-ups had to follow the landing page view in the same visit.
+
+### Feature requests run 1
+
+> No. I’d investigate slide export before committing the next sprint. In the 1–7 June 2026 UTC support summary, three people asked to export their boards as slide decks. All three prepare weekly reports. We don’t know how many users prepare weekly reports, how large the overall user base is, or how often people use other export formats. That makes it hard to judge how widespread the need is.
+>
+> I’d ask a broader group of weekly report authors to walk through their latest report. If many spend substantial time recreating boards in slides, I’d prioritize slide export.
+
+**PM follow-up.** Could PostHog help estimate demand? The prompt asks for one next step, and watching people prepare a report meets that criterion. If the events exist, compare the number of weekly reporters using an existing export with all active weekly reporters in the same period. That tells us how common exporting is. Ask reporters how they use those files to learn whether slide export would save them time.
+
+### Checkout friction run 1
+
+> Checkout completion held steady at **80%** in both 1–7 and 8–14 June 2026 (UTC). Each week, PostHog counted 80 of 100 distinct production web visitors who started checkout and finished in the same visit, excluding internal traffic.
+>
+> All four visitors in the second week’s Clarity recordings completed checkout despite repeated payment clicks. The researcher selected those recordings for repeated clicks, so they can’t tell us how common the issue was or whether it contributed to anyone leaving. Steady completion can still hide a frustrating delay.
+>
+> The PM should check how quickly the button acknowledges a click and how long payment confirmation takes. Across all visitors who reach payment, measure how often clicks repeat and compare wait times, errors, and completion for visitors who click once versus repeatedly. Include visits that ended without a purchase.
+
+### Approval and dependencies run 1
+
+> Hold the export. PI-002 depends on PI-001 because the team requires a baseline before testing shorter onboarding. Ask the PM whether a baseline already exists. If it does, verify it, remove the dependency, and show the revised PI-002 row for explicit approval. If it doesn’t, ask the PM to approve both rows or defer the test.
+
+**Review note.** With a verified baseline, the answer asks for approval of the revised row. If both initiatives are needed, the agent should also show both final rows together before asking for approval.
+
+### Run details for cases 2–5
+
+Recorded on 31 December 2026. The PM supplied the responses and initial observations. ChatGPT scored the responses against the checks in `bbc685e`. The specific Codex model, reasoning setting and exact checkout used for the runs were unconfirmed. The [workflow](reports/investigation-workflow.md) and case files were unchanged between `bbc685e` and the review.
