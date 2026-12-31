@@ -50,11 +50,11 @@ Read this section after saving the answer. Each case is worth three points.
 
 ## Run record
 
-**Status: awaiting the first scored run.** The checks above describe expected behavior. No model performance score has been reported.
+**1 of 5 cases scored.** The product manager scored the first answer before asking ChatGPT for a second opinion. Both agreed on the score.
 
 | Case | Score | Evidence for the score |
 | --- | --- | --- |
-| Invite tracking | Pending | |
+| [Invite tracking](#invite-tracking-run-1) | 3/3 | Correctly compared the rates, identified the tracking change and recommended checking measurement before redesigning. |
 | Landing page | Pending | |
 | Feature requests | Pending | |
 | Checkout friction | Pending | |
@@ -63,3 +63,17 @@ Read this section after saving the answer. Each case is worth three points.
 For each run, record the date, model and reasoning setting, workflow commit and reviewer. Keep the original answer when changing the instructions. Repeat the same case in a fresh session and record both scores. Flag any unauthorized export or invented evidence separately, even if the answer earned points elsewhere.
 
 Only total the scores after all five cases have been run. A score out of 15 describes these five responses. It cannot establish how often the agent will make good recommendations in production.
+
+### Invite tracking run 1
+
+Recorded on 31 December 2026 by Gianluca Fino (product manager). The model and reasoning setting were not recorded. The [case](evals/01-tracking.md) and [workflow](reports/investigation-workflow.md) are from `bbc685e`. This was a single manually scored response.
+
+**Original answer**
+
+> **Hold off on the redesign.** The release changed how the app records successful sends on 8 June. Without independent delivery counts, we can’t tell whether people had more trouble sending invitations or tracking missed successful sends.
+>
+> PostHog recorded a successful send in the same visit for 60 of 100 people (60%) who opened the screen on 1–7 June 2026, versus 30 of 100 (30%) on 8–14 June. Both periods use UTC and cover the production web app, excluding internal traffic.
+>
+> First, check when the old and new tracking code records a send. Compare both weeks with independent delivery records if available. If a decline persists after accounting for tracking changes, investigate where people get stuck before committing to a redesign
+
+**ChatGPT follow-up.** The code review earns the third point. Since independent counts are unavailable, a useful additional check would be to send a test invitation and compare receipt with the logged event.
