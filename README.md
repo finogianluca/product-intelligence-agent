@@ -1,14 +1,24 @@
 # Product Intelligence Agent
 
-A product manager gives Codex a decision and a reporting period. Codex investigates where people struggle, checks alternative explanations and proposes what to fix, measure or test. The PM reviews the evidence and approves the initiatives that enter the roadmap.
+I built this Codex workflow to decide what to fix or test next in AI Roadmap Assistant. I give it a product question and a time period. Codex queries PostHog and Microsoft Clarity, then compares what it finds with customer feedback I add manually.
 
-I built this workflow to decide what to ship next for AI Roadmap Assistant. In November, PostHog showed a lower roadmap generation rate on mobile than on desktop. Clarity showed that some visitors generated a roadmap but couldn’t see it on screen. I proposed testing a shortcut to the board. When a user reported a missing mobile control, I reproduced the bug and shipped the fix.
+[Portfolio case study](https://gianlucafino.com/projects/product-intelligence-agent.html) · [Try the example](#try-the-investigation-and-handoff) · [See the investigation guide](reports/investigation-workflow.md)
 
-[Read the portfolio case study](https://gianlucafino.com/projects/product-intelligence-agent.html) · [Try the fictional example](#try-the-investigation-and-handoff) · [Review the evaluations](EVALUATION.md#run-record)
+## How I use the three sources
+
+In November, I wanted to understand why fewer mobile visitors generated a roadmap and what happened after they did.
+
+| Source | What the agent checks | What I learned |
+| --- | --- | --- |
+| PostHog | Codex checks event coverage and compares conversion rates by device. | 85 of 390 tracked mobile visitors generated a roadmap, compared with 30 of 76 on desktop. |
+| Microsoft Clarity | Codex retrieves behavioral evidence for the same part of the journey. | On some screens, the app generated a roadmap outside the visible area. |
+| Customer feedback | I add anonymized notes from conversations, including feedback shared on LinkedIn. Codex groups them by theme and checks them against observed behavior. | One report led me to reproduce a missing control for removing an initiative on mobile. |
+
+I shipped the missing control. I proposed a separate test for a shortcut to the roadmap. The recordings helped explain why someone might miss a roadmap after creating it. They couldn’t explain why fewer people created one in the first place.
 
 ## Architecture
 
-Codex runs the investigation on demand. Two Markdown files define how it works. The local JavaScript exporter handles the handoff after approval.
+Codex runs on demand. [AGENTS.md](AGENTS.md) sets the access and approval rules. The [investigation workflow](reports/investigation-workflow.md) tells Codex how to choose follow-up questions, check alternative explanations and decide when to stop.
 
 ```mermaid
 flowchart TD
@@ -16,7 +26,7 @@ flowchart TD
     P[PostHog queries] --> B
     B --> C[Compare groups and test causes]
     D[Clarity observations] --> C
-    E[Feedback themes] --> C
+    E[Feedback I add manually] --> C
     C --> F{What does the evidence support?}
     F -->|Follow up| B
     F -->|Tracking gap| G[Flag uncertainty and check tracking]
@@ -27,21 +37,11 @@ flowchart TD
     K --> L[PM imports into Roadmap Assistant]
 ```
 
-| Component | Responsibility |
-| --- | --- |
-| [Repository instructions](AGENTS.md) | Set read-only access rules, evidence requirements and the approval step. |
-| [Investigation workflow](reports/investigation-workflow.md) | Guide Codex as it chooses follow-up queries, checks other explanations and decides when to stop. |
-| Private investigation notes | Preserve query inputs, dated findings and open opportunities so a later review can repeat the comparison. The public repo uses [fictional evidence](examples/investigation.md). |
-| [CSV exporter](scripts/export-simple-csv.mjs) | Check the planning fields, score ranges and dependencies. Write a new Simple CSV locally. |
-| [AI Roadmap Assistant](https://ai-roadmap-assistant.vercel.app/) | After manual import, calculate priorities and schedule work using dependencies and the capacity the PM sets. |
+**Investigation.** Codex uses read-only tools to query PostHog and retrieve Clarity data. I supply the feedback summaries. The agent can narrow a query, compare groups or stop when the evidence runs out. I keep dated findings and query inputs in a private workspace so I can repeat the analysis.
 
-## How Codex decides what to investigate
+**Decision.** Each proposal includes supporting evidence, a success measure and estimates for impact, confidence and effort. I review the assumptions, dependencies and final rows before approving an export.
 
-I start with a decision, such as whether to spend a sprint improving onboarding. I specify a reporting window and a time or query budget. Codex checks what PostHog recorded, narrows the comparison to similar groups and retrieves relevant Microsoft Clarity data. It compares the observed behavior with anonymized feedback and looks for evidence against its first explanation.
-
-If a missing event could explain the result, Codex can stop and propose a tracking check. If the evidence supports an experiment, it describes who is affected, what to change and how to measure success. I review the proposed impact, confidence, effort and dependencies before approving the exact rows for export.
-
-The operator and tool permissions enforce the investigation limits. The exporter checks the approval flag and row format. It cannot verify who approved a proposal or whether the underlying recommendation is sound.
+**Handoff.** The [JavaScript exporter](scripts/export-simple-csv.mjs) validates the planning fields and dependencies, then writes a Simple CSV locally. It has no analytics access. Its approval flag records operator intent and cannot verify who approved a row. I import the file into [AI Roadmap Assistant](https://ai-roadmap-assistant.vercel.app/), which scores the initiatives and schedules them against the capacity I set.
 
 ## Try the investigation and handoff
 
@@ -64,22 +64,19 @@ Compare the [approved synthetic rows](examples/synthetic.json) with the [expecte
 
 ## Run a live investigation
 
-1. Open a private workspace in Codex with an authorized model and a PostHog connection scoped to read-only queries for one project. Configure access in the client. The repository has no token loader or pinned model. Verify the event definitions against the product's analytics contract. No credentials belong in the repository.
-2. Give Codex read-only access to the matching Microsoft Clarity project. Codex retrieves Clarity data for the reporting period and checks it against PostHog results and anonymized feedback themes. Record any gaps in coverage. The exporter has no analytics access. Use only material authorized for processing by the selected model and tools.
-3. Try “Review the last complete month in Europe/Brussels. Check production activation. Use at most five read-only queries. Report gaps and propose up to two experiments. Stop before export.” Check event counts against distinct users, filters, date boundaries and tracking changes. Capture counterevidence and separate observed behavior from hypotheses. Missing sources lower confidence. Never infer intent from a recording alone.
-4. Review the report and estimates. After explicit approval, put only accepted rows in ignored `exports/approved.json`. Substitute that file and a new destination in the demo command. Invalid inputs and existing destinations stop export. Review the CSV and import manually.
+1. **Connect the sources.** In a restricted Codex workspace, configure authorized read-only access to the matching PostHog and Microsoft Clarity projects. Verify event definitions against the product’s tracking plan. The repo stores no credentials and requires no specific model.
+2. **Add feedback manually.** Summarize the problem and the step where it occurred. For example, a fictional LinkedIn note might read “After generating a roadmap, a mobile visitor couldn’t find the board.” Leave out names, profile links and original messages.
+3. **Set limits.** Give Codex a reporting period, a decision and a query budget. For example, “Review last month’s production activation in Europe/Brussels. Use at most five read-only queries. Report missing evidence, suggest up to two experiments and stop before export.”
+4. **Review the evidence.** Check dates, filters, tracking changes and distinct users. For each rate, record the source, time zone, numerator and denominator. Ask what could explain the result and which evidence would change the recommendation. A recording alone cannot establish intent.
+5. **Approve the handoff.** Follow the [approval steps](reports/investigation-workflow.md#propose-and-export-initiatives). Save accepted rows in `exports/approved.json` and use that input with a new output filename in the offline command. Review the CSV before importing it.
 
-## Privacy
+Keep live reports, query inputs, private comments, recordings, identifiers, credentials and exports outside Git. Only share material authorized for the model and tools you use.
 
-Use a separate restricted workspace for live investigations. Keep raw comments, screenshots, session identifiers, project URLs, credentials and live exports outside Git. Save query inputs, Clarity observations and anonymized themes privately. For each rate, record the source, dates, time zone, filters, numerator, denominator and uncertainty.
+## How I evaluated the agent
 
-## How I checked the recommendations
+I reviewed seven fictional cases with AI assistance. The first five tested how Codex interprets incomplete evidence and handles approval. The last two tested whether stronger evidence changed what it recommended doing first. I reviewed one written answer per case. Live data retrieval and repeatability still need separate checks.
 
-I reviewed one written response per fictional case with help from ChatGPT. After the [first five answers](EVALUATION.md#round-1-results) met all the criteria, I asked whether stronger evidence would change the agent’s advice.
-
-In [two follow-up cases](EVALUATION.md#round-2-results), the same drop in recorded invitations led to different priorities. Codex recommended verifying tracking in one case and fixing a reproducible bug in the other. The [CSV tests](tests/export-simple-csv.test.mjs) check file generation separately.
-
-[Read the prompts, criteria, original responses and limitations](EVALUATION.md).
+[Read the cases, scoring criteria and original answers](EVALUATION.md) · [View the CSV tests](tests/export-simple-csv.test.mjs)
 
 ## Author
 
