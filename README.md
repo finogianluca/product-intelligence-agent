@@ -88,7 +88,11 @@ I reviewed seven fictional cases with AI assistance. The first five tested how C
 
 **Gianluca Fino**
 
-I turn customer insights into working products — prototyping fast, shipping to users, and using real-world evidence to decide what to improve next.
+Product Manager passionate about AI, Product Management, and building practical tools that transform data into decisions.
 
-- Portfolio: https://gianlucafino.com
+- Portfolio: [https://gianlucafino.com](https://gianlucafino.com)
 - [GitHub repository](https://github.com/finogianluca/product-intelligence-agent)
+
+## License
+
+[MIT](LICENSE)
