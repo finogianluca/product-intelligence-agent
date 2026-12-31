@@ -12,19 +12,19 @@ Codex runs the investigation on demand. Two Markdown files define how it works. 
 
 ```mermaid
 flowchart TD
-    A[PM question and reporting period] --> B[Codex checks event coverage]
-    P[PostHog: read-only queries] --> B
-    B --> C[Compare groups and test explanations]
-    D[Clarity: read-only observations] --> C
-    E[Anonymized feedback themes] --> C
+    A[PM question and dates] --> B[Check event coverage]
+    P[PostHog queries] --> B
+    B --> C[Compare groups and test causes]
+    D[Clarity observations] --> C
+    E[Feedback themes] --> C
     C --> F{What does the evidence support?}
-    F -->|Another question within budget| B
-    F -->|Missing coverage| G[Report uncertainty and a tracking check]
-    F -->|Actionable finding| H[Report and proposed initiatives]
-    H --> I{PM approves the final rows?}
-    I -->|Revise or stop| J[Return to the PM]
-    I -->|Approved| K[Node.js validates rows and writes a CSV]
-    K --> L[PM imports the CSV into AI Roadmap Assistant]
+    F -->|Follow up| B
+    F -->|Tracking gap| G[Flag uncertainty and check tracking]
+    F -->|Action| H[Propose initiatives]
+    H --> I{PM approves the rows?}
+    I -->|No| J[Revise or stop]
+    I -->|Yes| K[Validate and export CSV]
+    K --> L[PM imports into Roadmap Assistant]
 ```
 
 | Component | Responsibility |
