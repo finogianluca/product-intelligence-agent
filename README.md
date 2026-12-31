@@ -4,6 +4,8 @@ A product manager gives Codex a reporting period and a decision to investigate. 
 
 A drop in activation can mean a broken interaction, a missing event or a different mix of visitors. This workspace helps PMs and engineers decide which explanation to test before committing roadmap capacity. The original case study is [Product Intelligence Agent](https://gianlucafino.com/projects/product-intelligence-agent.html).
 
+**[Evaluate the agent’s decisions](EVALUATION.md)** · Try five fictional product questions, then score whether Codex used the evidence well and respected the PM’s approval.
+
 ## How an investigation works
 
 ```mermaid
@@ -52,13 +54,13 @@ Compare the [approved synthetic rows](examples/synthetic.json) with the [expecte
 ## Evidence and privacy
 
 - Keep query inputs, Clarity checks, feedback themes, reports and the opportunity backlog in a private workspace. Record the reporting period, source, filters, numerator, denominator and uncertainty for each finding.
-- `scripts/` and `tests/` contain the exporter and its checks for quoting, dependencies, scores, approval and overwrite protection. The tests check the exported file against the expected CSV. Recommendation quality still needs human evaluation.
+- `scripts/` and `tests/` contain the exporter and its checks for quoting, dependencies, scores, approval and overwrite protection. The tests check the exported file against the expected CSV. The [manual evaluation](EVALUATION.md) checks the reasoning behind the proposals.
 
 This repository contains a fictional example. For a live investigation, use a separate restricted workspace. Keep raw comments, screenshots, session identifiers, project URLs, credentials and live exports outside Git. Review staged files before committing, check Markdown links and run `git diff --check`.
 
 ## Next steps
 
-Evaluate recommendations against a small set of independently reviewed synthetic cases. Document where reviewers disagree. Check the example CSV in AI Roadmap Assistant whenever its Simple import format changes.
+Have a second reviewer score the same answers independently and record where judgments differ. Check the example CSV in AI Roadmap Assistant whenever its Simple import format changes.
 
 ## Author
 
