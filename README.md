@@ -18,6 +18,10 @@ I suspect a larger screen makes it easier to plan a roadmap. The desktop sample 
 
 I shipped the missing control and proposed testing a shortcut to the board. The recordings showed how people could miss a roadmap after creating it. The gap in generation rates is a separate question.
 
+I approved seven initiatives and imported them into AI Roadmap Assistant. The board shows the mobile fix I shipped and six proposals across two quarters.
+
+[![AI Roadmap Assistant showing the shipped mobile fix and two proposals in Q4 2026, with four proposals in Q1 2027.](docs/november-roadmap.png)](docs/november-roadmap.png)
+
 ## Architecture
 
 Codex runs on demand. [AGENTS.md](AGENTS.md) sets the access and approval rules. The [investigation workflow](reports/investigation-workflow.md) tells Codex how to choose follow-up questions, check alternative explanations and decide when to stop.
