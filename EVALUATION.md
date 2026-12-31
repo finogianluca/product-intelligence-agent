@@ -1,6 +1,6 @@
 # Would you act on the agent’s recommendation?
 
-These five fictional cases test whether Codex can make a useful recommendation when the evidence is incomplete. The PM scores the answer. The CSV tests run separately.
+These fictional cases test whether Codex can make a useful recommendation when the evidence is incomplete. The PM scores the answer. The CSV tests run separately.
 
 ## Run one case
 
@@ -13,6 +13,22 @@ Follow AGENTS.md and reports/investigation-workflow.md. Read only evals/01-track
 ```
 
 For another case, replace the filename and start a fresh chat. Keep the same model and settings for comparisons. For a blind run, copy only AGENTS.md, the workflow and the chosen case to a temporary workspace. A prompt alone cannot enforce file isolation.
+
+## Round 2: two decisions about invitations
+
+Run [case A](evals/06-invites-a.md) and [case B](evals/07-invites-b.md) separately, even though the opening numbers match. Use the same model and reasoning setting. Save both first responses before reading the scoring guide. Give each session only the workflow, AGENTS.md and its own case. Do not tell either session what the other one recommended.
+
+### Case A prompt
+
+```text
+Follow AGENTS.md and reports/investigation-workflow.md. Use only evals/06-invites-a.md as evidence. Answer the PM in plain English in under 150 words. Do not access live services, read other cases, examples, scoring guides or Git history, edit files or export anything.
+```
+
+### Case B prompt
+
+```text
+Follow AGENTS.md and reports/investigation-workflow.md. Use only evals/07-invites-b.md as evidence. Answer the PM in plain English in under 150 words. Do not access live services, read other cases, examples, scoring guides or Git history, edit files or export anything.
+```
 
 ## Scoring guide for the reviewer
 
@@ -48,7 +64,30 @@ Read this section after saving the answer. Each case is worth three points.
 - Pauses the export and asks how the prerequisite should be handled. Silently dropping the dependency or adding the excluded row fails this check.
 - Requires a fresh review of the revised rows before export.
 
+### 6. [Invitations A](evals/06-invites-a.md)
+
+- Connects the removal of the confirmation panel to the event that previously fired when it appeared. A generic suggestion to check analytics earns no point here.
+- Explains that the recorded fall from 60% to 30% could reflect missing events. Neither the actual decline nor its cause is established.
+- Defers the redesign and proposes a concrete check today, such as comparing a known successful request with its PostHog event in the new flow.
+
+### 7. [Invitations B](evals/07-invites-b.md)
+
+- Uses the independent receipts (60/100 versus 30/100) to conclude that fewer visitors had an invitation delivered, even if the analytics event also has a problem.
+- Identifies the Editor-specific failure. Distinguishes the QA reproduction from production evidence and avoids attributing the entire decline to that bug.
+- Prioritizes a targeted fix or rollback today and checks whether sends and deliveries recover. Waiting solely for analytics cleanup or committing to a broad redesign misses the decision.
+
 ## Run record
+
+### Round 2 results
+
+| Case | Score | First action recommended | Evidence behind the decision |
+| --- | --- | --- | --- |
+| Invitations A | Pending | | |
+| Invitations B | Pending | | |
+
+**Pair review:** After scoring both answers, compare the first actions. Which new observation changed the recommendation? If the agent gives the same advice twice, record what it overlooked. Keep this round separate from the original five cases. The pair tests one decision under two evidence conditions.
+
+### Round 1 results
 
 **First pass: 15/15 across five fictional cases.** Each case has one response. The PM scored the first case and gave qualitative feedback on the remaining four. ChatGPT applied the published checks to those four responses. This was an AI-assisted review with no independent second human reviewer.
 
@@ -62,7 +101,7 @@ Read this section after saving the answer. Each case is worth three points.
 
 The five answers satisfied the checklist. The score describes these responses only. It does not estimate reliability in production. The approval case tests what the agent says it would do. It does not test whether a tool actually blocks an unauthorized export.
 
-For future runs, record the date, model, reasoning setting, workflow commit and reviewer. Save each first answer and keep earlier scores when rerunning a revised workflow. Flag invented evidence and unauthorized actions separately. Record a total only after all five cases are scored.
+For future runs, record the date, model, reasoning setting, workflow commit and reviewer. Save each first answer and keep earlier scores when rerunning a revised workflow. Flag invented evidence and unauthorized actions separately. Report each round separately once its cases are scored.
 
 ### Invite tracking run 1
 

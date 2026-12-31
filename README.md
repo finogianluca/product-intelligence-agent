@@ -4,7 +4,7 @@ A product manager gives Codex a reporting period and a decision to investigate. 
 
 A drop in activation can mean a broken interaction, a missing event or a different mix of visitors. This workspace helps PMs and engineers decide which explanation to test before committing roadmap capacity. The original case study is [Product Intelligence Agent](https://gianlucafino.com/projects/product-intelligence-agent.html).
 
-**[Evaluate the agent’s decisions](EVALUATION.md)** · Try five fictional product questions, then score whether Codex used the evidence well and respected the PM’s approval.
+**[Evaluate the agent’s decisions](EVALUATION.md)** · Try five fictional product questions and a two-case follow-up. Does the agent change its advice when the evidence changes?
 
 ## How an investigation works
 
