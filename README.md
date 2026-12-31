@@ -6,15 +6,17 @@ I built this Codex workflow to decide what to fix or test next in AI Roadmap Ass
 
 ## How I use the three sources
 
-In November, I wanted to understand why fewer mobile visitors generated a roadmap and what happened after they did.
+In November, I wanted to understand why a smaller share of mobile visitors generated a roadmap and what happened after they did.
 
 | Source | What the agent checks | What I learned |
 | --- | --- | --- |
-| PostHog | Codex checks event coverage and compares conversion rates by device. | 85 of 390 tracked mobile visitors generated a roadmap, compared with 30 of 76 on desktop. |
+| PostHog | Codex checks event coverage and compares conversion rates by device. | 30 of 76 tracked desktop visitors (39.5%) generated a roadmap, compared with 85 of 390 on mobile (21.8%). |
 | Microsoft Clarity | Codex retrieves behavioral evidence for the same part of the journey. | On some screens, the app generated a roadmap outside the visible area. |
 | Customer feedback | I add anonymized notes from conversations, including feedback shared on LinkedIn. Codex groups them by theme and checks them against observed behavior. | One report led me to reproduce a missing control for removing an initiative on mobile. |
 
-I shipped the missing control. I proposed a separate test for a shortcut to the roadmap. The recordings helped explain why someone might miss a roadmap after creating it. They couldn’t explain why fewer people created one in the first place.
+I suspect a larger screen makes it easier to plan a roadmap. The desktop sample was smaller, and visitors on each device may have had different goals. I’d compare first-time visitors from the same traffic source and observe how they tackle the same planning task on each device.
+
+I shipped the missing control and proposed testing a shortcut to the board. The recordings showed how people could miss a roadmap after creating it. The gap in generation rates is a separate question.
 
 ## Architecture
 
