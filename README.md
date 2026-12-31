@@ -4,7 +4,16 @@ A product manager gives Codex a reporting period and a decision to investigate. 
 
 A drop in activation can mean a broken interaction, a missing event or a different mix of visitors. This workspace helps PMs and engineers decide which explanation to test before committing roadmap capacity. The original case study is [Product Intelligence Agent](https://gianlucafino.com/projects/product-intelligence-agent.html).
 
-**[Evaluate the agent’s decisions](EVALUATION.md)** · Try five fictional product questions and a two-case follow-up. Does the agent change its advice when the evidence changes?
+## What I learned from evaluating the agent
+
+In two fictional cases, PostHog showed a drop in invitation sends among visitors who opened the invite screen, from 60% to 30%. I asked Codex what our one available engineer should do first.
+
+- **With only the dashboard and release notes**, Codex recommended sending a test invitation and checking whether the app logged the success.
+- **With independent delivery receipts and a reproducible bug**, Codex recommended fixing invitation sending for the Editor role first and checking deliveries after the fix.
+
+Both answers held off on a full redesign. The first action changed because the evidence changed. That is the distinction I want the agent to make before I commit a sprint.
+
+[Read the results and original answers](EVALUATION.md#run-record) · [Run the five initial cases and two follow-ups](EVALUATION.md#run-one-case)
 
 ## How an investigation works
 

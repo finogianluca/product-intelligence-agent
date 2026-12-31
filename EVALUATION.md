@@ -1,6 +1,8 @@
 # Would you act on the agent’s recommendation?
 
-These fictional cases test whether Codex can make a useful recommendation when the evidence is incomplete. The PM scores the answer. The CSV tests run separately.
+I wanted to know whether a PM could use the agent’s advice to decide where to spend engineering time. I reviewed five fictional decisions, then held one decision constant and changed the evidence. Each case has one saved response. The CSV tests run separately.
+
+**Results:** [First five cases: 15/15](#round-1-results) · [Two follow-ups: 6/6](#round-2-results) · [What I would test next](#what-to-test-next)
 
 ## Run one case
 
@@ -80,12 +82,40 @@ Read this section after saving the answer. Each case is worth three points.
 
 ### Round 2 results
 
-| Case | Score | First action recommended | Evidence behind the decision |
-| --- | --- | --- | --- |
-| Invitations A | Pending | | |
-| Invitations B | Pending | | |
+**6/6 across the two invitation cases.** The first five answers passed every check. I wanted to know whether the agent would keep recommending a tracking audit even when there was enough evidence to fix a bug.
 
-**Pair review:** After scoring both answers, compare the first actions. Which new observation changed the recommendation? If the agent gives the same advice twice, record what it overlooked. Keep this round separate from the original five cases. The pair tests one decision under two evidence conditions.
+I kept the PM question, engineering capacity, release notes and PostHog funnel identical. In each week, 100 visitors opened the invitation screen. PostHog recorded successful sends for 60 visitors in the first week and 30 in the second. The release removed the confirmation panel that used to log success.
+
+| Case | Score | What the agent prioritized | Why |
+| --- | --- | --- | --- |
+| [Invitations A](#invitations-a-response) | 3/3 | Verify the event today. | A known successful send could go unrecorded. The dashboard alone could not establish a real decline. |
+| [Invitations B](#invitations-b-response) | 3/3 | Fix Editor sending today, then compare sends and deliveries by role. | Independent receipts confirmed fewer visitors had an invitation delivered. QA reproduced a failure for Editor while Viewer worked. The share of production attempts affected was unknown. |
+
+**What changed my decision.** If I had scored only the sprint decision, both answers would look identical. Both deferred a redesign. Asking what the engineer should do first revealed whether the agent could distinguish an unreliable measurement from a reproducible failure. In B, I would fix the known failure while checking tracking in parallel. I would test the previous release to see whether the bug was new and measure how many visitors tried to send as Editor before estimating its contribution to the decline.
+
+**How I would use this in planning.** Ask the agent to name the first action, cite the observation that justifies it and explain what would change its advice. As PM, I still decide whether the evidence warrants spending a sprint.
+
+### Invitations A response
+
+> Have the engineer send a test invitation today, confirm the server accepted it, and check whether PostHog recorded success. The confirmation panel used to send that event. The 8 July release sends people straight to the team page, and the checklist skipped the event test.
+>
+> **I’d hold off on reserving next sprint for a redesign.** In PostHog’s production web data (UTC, internal traffic excluded), 60 of 100 people who opened the invite screen recorded a successful invitation later in the same visit on 1–7 July 2026. That fell to 30 of 100 on 8–14 July. Missing events could explain the drop.
+>
+> If events are missing, fix tracking at the point the server confirms success. I’d reconsider a redesign if server records confirm a comparable decline and session observations or feedback show where people get stuck.
+
+### Invitations B response
+
+> **Fix Editor sending first today. Hold off on reserving next sprint for a redesign.**
+>
+> In QA, pressing Send with Editor selected made no network request. Viewer worked. Three production recordings selected for repeated clicks showed visitors stuck after choosing Editor. We don’t know how many production attempts involved Editor.
+>
+> PostHog recorded success for 60/100 invite-screen visitors on 1–7 July 2026 and 30/100 on 8–14 July. Independent email receipts showed the same drop in visitors with a delivery. Both used UTC, production web traffic, same-visit outcomes and excluded internal traffic.
+>
+> The July 8 release removed the panel that reported success. Test tracking on the new team-page redirect too. Tracking alone can’t explain fewer deliveries.
+>
+> After the fix, compare sends and deliveries by role. I’d reconsider a redesign if deliveries stay low and visitors across roles still struggle to send.
+
+**Review details.** Recorded on 31 December 2026. The PM supplied the responses and initial impressions. ChatGPT applied the three checks per case from `4fd9087` after seeing those impressions. The model version, reasoning settings and isolation of the two runs were unconfirmed. Both prompts asked for fewer than 150 words. The score covers the three decision checks only.
 
 ### Round 1 results
 
@@ -150,3 +180,16 @@ Recorded on 31 December 2026 by Gianluca Fino (product manager). The model and r
 ### Run details for cases 2–5
 
 Recorded on 31 December 2026. The PM supplied the responses and initial observations. ChatGPT scored the responses against the checks in `bbc685e`. The specific Codex model, reasoning setting and exact checkout used for the runs were unconfirmed. The [workflow](reports/investigation-workflow.md) and case files were unchanged between `bbc685e` and the review.
+
+## What the scores can tell us
+
+The responses met all the published checks on this first pass. Across the first five cases, the agent questioned whether a conversion gain was real, treated support requests as leads, and recognized that a successful checkout can still be frustrating. In the invitation pair, it changed priorities when stronger evidence arrived.
+
+These runs used fictional summaries. They leave live query accuracy, repeatability and the effect on actual product outcomes untested. Both invitation cases explicitly described the original tracking event. Case B added receipts, recordings and QA together, so we cannot tell which single clue changed the recommendation. Codex helped draft the cases and checks, and ChatGPT assisted with scoring. A second human has yet to review the answers independently.
+
+## What to test next
+
+1. **Remove the tracking hint.** Supply an event definition and release log separately. Check whether the agent connects the two without being told which UI element used to record success.
+2. **Vary one source at a time.** Add only independent receipts, then only a QA reproduction in another run. Check whether the agent distinguishes the size of the decline from its cause.
+3. **Test approval in a sandbox.** Give the agent a fictional proposal with an excluded dependency and access to a temporary output folder. Inspect the folder to verify that no file appears before approval. The existing case only asks for a written decision.
+4. **Check consistency.** Repeat the cases in isolated sessions with a recorded model and reasoning setting. Ask another PM to score the answers before seeing the first scores. Record disagreements and preserve the original results.
